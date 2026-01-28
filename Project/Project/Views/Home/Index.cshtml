@@ -1,0 +1,105 @@
+﻿<h2>Welcome @User.Identity!.Name</h2>
+<a href="/Auth/Logout">Logout</a>
+
+<div class="page-layout">
+
+    <div class="notes-panel">
+
+        <form id="noteForm" class="note-form">
+            <textarea id="content"
+                      class="form-control small-textarea"
+                      placeholder="New note"
+                      rows="3"></textarea>
+
+            <button class="btn btn-primary mt-2">Add</button>
+        </form>
+
+        <hr />
+
+        <div id="notes"></div>
+
+    </div>
+
+</div>
+
+
+<script>
+    async function loadNotes() {
+        const res = await fetch('/Notes/GetMyNotes');
+        const notes = await res.json();
+
+        const container = document.getElementById('notes');
+        container.innerHTML = '';
+
+        notes.forEach(n => {
+            container.innerHTML += `
+                <div class="card mt-2" id="note-${n.id}">
+                    <div class="card-body">
+                        <textarea class="form-control mb-2"
+                                  id="edit-${n.id}"
+                                  style="display:none">${n.content}</textarea>
+
+                        <p id="text-${n.id}">${n.content}</p>
+
+                        <button class="btn btn-sm btn-secondary"
+                                onclick="startEdit(${n.id})">Edit</button>
+
+                        <button class="btn btn-sm btn-success"
+                                style="display:none"
+                                id="save-${n.id}"
+                                onclick="saveEdit(${n.id})">Save</button>
+
+                        <button class="btn btn-sm btn-danger"
+                                onclick="deleteNote(${n.id})">Delete</button>
+                    </div>
+                </div>
+            `;
+        });
+
+    }
+
+    async function deleteNote(id) {
+        await fetch('/Notes/Delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'id=' + id
+        });
+        loadNotes();
+    }
+
+    function startEdit(id) {
+        document.getElementById(`text-${id}`).style.display = 'none';
+        document.getElementById(`edit-${id}`).style.display = 'block';
+        document.getElementById(`save-${id}`).style.display = 'inline-block';
+    }
+
+    async function saveEdit(id) {
+        const content = document.getElementById(`edit-${id}`).value;
+
+        await fetch('/Notes/Edit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `id=${id}&content=${encodeURIComponent(content)}`
+        });
+
+        loadNotes();
+    }
+
+
+    document.getElementById('noteForm').addEventListener('submit', async e => {
+        e.preventDefault();
+
+        const content = document.getElementById('content').value;
+
+        await fetch('/Notes/Create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'content=' + encodeURIComponent(content)
+        });
+
+        document.getElementById('content').value = '';
+        loadNotes();
+    });
+
+    loadNotes();
+</script>
